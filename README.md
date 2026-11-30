@@ -1,3 +1,3 @@
 ### Féléves projekt - 2027
 
-~~asdasd~~ pina
+Bankrendszer (majd ki köll tőteni jpbban)
