@@ -1,17 +1,37 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="hu">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101c2f">
-  <meta name="description" content="Fitymisztikus digitális banki bemutató">
-  <title>Fityma - A bankolás jövője</title>
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tölgy Bank demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rövid indítóoldal; IDEA: bankfiók bejárata három ajtóval; PICTURE: három nagy kártya;
+   COLOUR: tölgyzöld mező, korall kiemelés; TYPE: Manrope; LAYOUT: cím fent, három kártya egy sorban, mobilon egymás alatt */
+:root{color-scheme:light dark;--bg:light-dark(#0c3326,#0a1f18);--card:light-dark(#ffffff,#171e1b);--ink:light-dark(#14201a,#e6ebe8);--muted:light-dark(#5b6a62,#98a69e);--acc:#ff6b3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#eaf4ef;font:500 16px/1.55 Manrope,system-ui,sans-serif;min-height:100vh;display:grid;align-content:center;padding:clamp(24px,5vw,64px) max(5vw,16px)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
+p.lead{max-width:62ch;opacity:.85;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;max-width:1100px}
+a.c{background:var(--card);color:var(--ink);text-decoration:none;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:8px;transition:transform .2s}
+a.c:hover{transform:translateY(-4px)}a.c:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+a.c b{font-size:22px;font-weight:800}a.c span{color:var(--muted);font-size:15px}a.c code{font-size:13px;background:light-dark(#ebe8e1,#232d29);padding:2px 6px;border-radius:6px;align-self:flex-start}
+.mode{display:inline-block;background:var(--acc);color:#1b0d07;font-weight:800;font-size:13px;padding:4px 12px;border-radius:99px;margin-bottom:16px}
+@media(prefers-reduced-motion:reduce){a.c{transition:none}}
+</style>
 </head>
-<body data-page="web">
-  <div id="app" class="app-loading">Fityma betöltése…</div>
-  <div id="modal-root"></div>
-  <div id="toast-root" aria-live="polite"></div>
+<body>
+<div><span class="mode">Látványterv · minden adat fiktív</span>
+<h1>Tölgy Bank – demo</h1>
+<p class="lead">Kitalált bank, iskolai IKT projekt. Három kattintható felület, csak HTML, CSS és JavaScript – nincs szerver, nincs adatbázis.</p>
+<div class="grid">
+ <a class="c" href="netbank.html" id="lNet"><b>Netbank</b><span>Számlák, utalás SMS-kóddal, kártyák, kedvezményezettek, fánkdiagramok.</span><code>demo / demo1234</code></a>
+ <a class="c" href="mobil.html" id="lMob"><b>Mobilapp</b><span>Telefonkeretes prototípus az Android Studio munkához.</span><code>PIN: 1234</code></a>
+ <a class="c" href="admin.html" id="lAdm"><b>Admin panel</b><span>Ügyfelek, számlák, tranzakciók, kártyák, napló, diagramok.</span><code>admin / admin123</code></a>
+</div></div>
+
 </body>
 </html>
