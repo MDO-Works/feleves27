@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tölgy Bank NetBank demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nyugodt, megbízható, rendezett – egy valódi netbank, nem marketingoldal
+   IDEA: bankszámlakivonat + bankkártya: rendezett táblák, nagy egyenleg, egy kártya mint tárgy
+   PICTURE: belépésnél tölgylevél-illusztráció; bent maga a működő netbank a kép
+   COLOUR: mély tölgyzöld oldalsáv, kőszürke háttér, korall kiemelés (gombok, figyelmeztetés)
+   TYPE: Manrope 800 címek/összegek, Manrope 500 szöveg; LAYOUT: oldalsáv + munkaterület, <860px felső sáv */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f0eb,#0f1412);--panel:light-dark(#ffffff,#171e1b);--ink:light-dark(#14201a,#e6ebe8);
+--muted:light-dark(#5b6a62,#98a69e);--line:light-dark(#e1ddd4,#29332e);--soft:light-dark(#ebe8e1,#1e2723);
+--brand:#0f4a37;--brand2:light-dark(#0f4a37,#5cc49a);--deep:light-dark(#0c3326,#0a1f18);
+--acc:#ff6b3d;
+--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--pos:light-dark(#18804f,#5cc49a);--neg:light-dark(#c3361d,#ff8a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(26px,3vw,34px);font-weight:800}h2{font-size:20px;font-weight:800}h3{font-size:16px;font-weight:700}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.acc{background:var(--acc);border-color:var(--acc);color:#1b0d07}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--brand2)}.btn.danger{color:var(--neg)}
+.btn:disabled{opacity:.45;cursor:not-allowed}a.btn{color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px}
+label.f{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}.hint{font-size:13px;color:var(--muted);margin-top:5px}.err{color:var(--neg)}
+.flag{background:var(--acc);color:#1b0d07;font-size:13px;font-weight:700;text-align:center;padding:5px 12px}
+.money{font-variant-numeric:tabular-nums;white-space:nowrap}.pos{color:var(--pos)}.neg{color:var(--ink)}
+/* belépés */
+#login{min-height:calc(100vh - 28px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.lart{background:var(--deep);color:#e9f3ee;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:24px;overflow:hidden}
+.lart svg{width:100%;max-width:520px;height:auto;align-self:center}
+.lform{display:grid;place-items:center;padding:32px 20px}.lform form{width:100%;max-width:400px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.logo i{width:30px;height:30px;border-radius:9px;background:var(--acc);display:grid;place-items:center;font-style:normal;color:#1b0d07}
+.code{font-size:28px;letter-spacing:.3em;text-align:center;font-weight:800}
+.demo-sms{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:12px}
+/* app */
+#app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:calc(100vh - 28px)}
+.side{background:var(--deep);color:#dfeee7;padding:22px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:calc(100vh - 28px)}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side nav a{color:inherit;text-decoration:none;padding:11px 14px;border-radius:10px;font-weight:600;display:flex;gap:12px;align-items:center}
+.side nav a svg{width:20px;height:20px;flex:none;opacity:.8}
+.side nav a:hover{background:#ffffff14}.side nav a.on{background:#ffffff22;color:#fff}
+.side .who{margin-top:auto;font-size:14px;border-top:1px solid #ffffff22;padding-top:14px}
+.top{display:flex;align-items:center;gap:16px;padding:18px max(3vw,16px);border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.top .sp{flex:1}.timer{font-size:14px;color:var(--muted)}.timer b{color:var(--ink);font-variant-numeric:tabular-nums}
+#view{padding:clamp(18px,3vw,36px) max(3vw,16px);max-width:1240px}
+.grid{display:grid;gap:18px}.g2e{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}.card{container-type:inline-size}.g2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.hero{background:var(--brand);color:#fff;border-radius:18px;padding:clamp(20px,3vw,32px);display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-end}
+.hero .big{font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1.05}.hero small{opacity:.8;font-size:14px}
+.acc{display:flex;flex-direction:column;gap:6px}.acc .no{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.acc .bal{font-size:26px;font-weight:800;margin-top:6px}.acc .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tx{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.tx:first-child{border-top:0}.tx .ic{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-weight:800;color:var(--brand2)}
+.tx .t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tx .s{font-size:13px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 96px;gap:10px;align-items:center;font-size:14px;margin:9px 0}
+.bar .tr{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--brand2);border-radius:6px}
+.bar:first-of-type .tr i{background:var(--acc)}.bar .money{text-align:right}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:700}td.r,th.r{text-align:right}tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--muted)}
+.steps{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}.steps span{padding:6px 14px;border-radius:99px;background:var(--soft);font-size:14px;font-weight:700;color:var(--muted)}
+.steps span.on{background:var(--brand);color:#fff}
+.form{max-width:560px}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg label{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600}
+.seg input{width:auto;min-height:0}
+dl.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:0}dl.sum dt{color:var(--muted);font-size:14px}dl.sum dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.bcard{aspect-ratio:1.586;max-width:400px;border-radius:18px;padding:22px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;
+background:radial-gradient(120% 90% at 100% 0%,#2f8a66 0%,transparent 60%),linear-gradient(135deg,#0f4a37,#062019);box-shadow:0 18px 40px -18px #062019;transition:filter .3s}
+.bcard.off{filter:grayscale(1) brightness(.75)}.bcard .chip{width:46px;height:34px;border-radius:7px;background:linear-gradient(135deg,#f4d58d,#b98b2f)}
+.bcard .num{font-size:clamp(17px,2.4vw,22px);letter-spacing:.12em;font-variant-numeric:tabular-nums}.bcard .ft{display:flex;justify-content:space-between;font-size:13px;opacity:.9}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.sw:first-child{border-top:0}.sw small{display:block;color:var(--muted);font-size:13px}
+.tg{appearance:none;width:50px!important;min-height:30px!important;height:30px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;padding:0;border:0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.tg:checked{background:var(--brand2)}.tg:checked::after{left:23px}
+input[type=range]{padding:0;border:0;accent-color:var(--brand2)}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:20}
+.dlg{background:var(--panel);border-radius:18px;padding:24px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+.dlg .act{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30;max-width:90vw}
+#toast.on{opacity:1}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--pos);color:#fff;display:grid;place-items:center;font-size:32px;margin-bottom:12px}
+.donut{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:center}
+.donut svg{width:100%;max-width:200px;aspect-ratio:1;display:block;overflow:visible}
+.donut .seg{fill:none;stroke-width:22;transition:stroke-width .2s,opacity .2s,stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1),stroke-dasharray .9s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.donut.hov .seg{opacity:.3}.donut.hov .seg.on{opacity:1;stroke-width:30}
+.donut .c1{font:800 22px Manrope,sans-serif;fill:var(--ink)}.donut .c2{font:600 12px Manrope,sans-serif;fill:var(--muted)}
+.lg{list-style:none;margin:0;padding:0}.lg li{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 8px;border-radius:8px;font-size:14px;cursor:default}
+.lg li i{width:12px;height:12px;border-radius:3px}.lg li .pc{color:var(--muted);font-variant-numeric:tabular-nums;width:3.2em;text-align:right}.lg li.on{background:var(--soft)}
+@container (max-width:440px){.donut{grid-template-columns:minmax(0,1fr);justify-items:center}.donut .lg{width:100%}}
+.empty{color:var(--muted);text-align:center;padding:28px}
+@media(max-width:1000px){.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;padding:12px;gap:10px}
+.side nav{flex-direction:row;overflow-x:auto}.side nav a{flex:none;padding:9px 12px}.side .who{display:none}#login{grid-template-columns:minmax(0,1fr)}.lart{min-height:auto}.lart svg{max-width:260px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted)}.stack td:empty{display:none}
+.two{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:84px minmax(0,1fr) 84px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="flag" id="flag">DEMO – kitalált bank, iskolai projekt (látványterv). Minden adat fiktív, újratöltéskor visszaáll.</div>
+
+<section id="login">
+  <div class="lart">
+    <div class="logo"><i>T</i>Tölgy Bank</div>
+    <svg viewBox="0 0 400 300" aria-hidden="true">
+      <circle cx="290" cy="90" r="62" fill="#ff6b3d" opacity=".9"/>
+      <path d="M40 260 Q200 200 360 260 L360 300 L40 300Z" fill="#0f4a37"/>
+      <g transform="translate(200 160) rotate(-18)">
+        <path d="M0 -120 C30 -110 18 -88 40 -80 C64 -72 50 -50 66 -38 C84 -24 58 -10 64 6 C70 24 44 30 40 50 C36 70 14 72 6 100 L-6 100 C-14 72 -36 70 -40 50 C-44 30 -70 24 -64 6 C-58 -10 -84 -24 -66 -38 C-50 -50 -64 -72 -40 -80 C-18 -88 -30 -110 0 -120Z" fill="#2f8a66"/>
+        <path d="M0 -112 L0 130" stroke="#0c3326" stroke-width="5" stroke-linecap="round"/>
+        <path d="M0 -60 L34 -74 M0 -60 L-34 -74 M0 -20 L50 -30 M0 -20 L-50 -30 M0 22 L44 14 M0 22 L-44 14 M0 60 L28 56 M0 60 L-28 56" stroke="#0c3326" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      </g>
+      <ellipse cx="96" cy="250" rx="16" ry="20" fill="#b98b2f"/><path d="M80 238 Q96 222 112 238Z" fill="#6b4b17"/>
+    </svg>
+    <div><h1 style="font-size:clamp(28px,3.4vw,44px)">Pénzügyek, rendben.</h1><p style="opacity:.8;margin:.6em 0 0;max-width:40ch">Számlák, utalások és kártyák egy helyen – ez a netbank bemutató változata.</p></div>
+  </div>
+  <div class="lform">
+    <form id="f1">
+      <h2>Belépés a NetBankba</h2>
+      <p class="hint">Demo módban az előre kitöltött adatokkal léphetsz be.</p>
+      <label class="f" for="uid">Demo azonosító</label><input id="uid" value="demo" autocomplete="off">
+      <label class="f" for="upw">Demo jelszó</label><input id="upw" type="password" value="demo1234" autocomplete="off">
+      <p class="hint err" id="lErr"></p>
+      <button class="btn pri" style="width:100%;margin-top:12px" disabled>Tovább</button>
+      <p class="hint">Valódi banki adatot ne írj be ide.</p>
+    </form>
+    <form id="f2" hidden>
+      <h2>SMS-kód megadása</h2>
+      <p class="hint">A regisztrált telefonszámodra küldött kódot add meg.</p>
+      <div class="demo-sms" id="smsShow"></div>
+      <label class="f" for="sms">Kód</label><input id="sms" class="code" inputmode="numeric" maxlength="6" autocomplete="off">
+      <p class="hint err" id="smsErr"></p>
+      <button class="btn pri" style="width:100%;margin-top:12px">Belépés</button>
+      <button type="button" class="btn ghost" style="width:100%" id="back1">Vissza</button>
+    </form>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <aside class="side">
+    <div class="logo"><i>T</i>Tölgy Bank</div>
+    <nav id="nav"></nav>
+    <div class="who"><b id="whoName"></b><br><span style="opacity:.7">Ügyfélazonosító: 12345678</span><br><button class="btn ghost" id="out2" style="color:#ffd3c4;padding:0">Kilépés</button></div>
+  </aside>
+  <main>
+    <header class="top"><h1 id="ttl" style="font-size:22px"></h1><span class="sp"></span>
+      <span class="timer">Munkamenet: <b id="tm">10:00</b></span><button class="btn" id="out">Kilépés</button></header>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="modal" class="modal" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="bank-core.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf0=new Intl.NumberFormat('hu-HU',{maximumFractionDigits:0}),nf2=new Intl.NumberFormat('hu-HU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=(n,c='HUF')=>c==='HUF'?nf0.format(n)+' Ft':nf2.format(n)+' €';
+const fdate=d=>new Date(d+'T12:00').toLocaleDateString('hu-HU',{year:'numeric',month:'short',day:'numeric'});
+const pad=n=>String(n).padStart(2,'0');const now=new Date();const TODAY=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const {giroOk,fmtGiro,spendByGroup,CARD_STATUS}=BankCore;
+const maskPhone=p=>p.replace(/^(\+36 \d\d )(.*)(\d\d)$/,(m,a,b,c)=>a+b.replace(/\d/g,'*')+c);
+const EURHUF=395;
+
+let API=null,S=null,logged=false;
+const accOf=no=>S.accounts.find(a=>a.no===no);
+const hufAccs=()=>S.accounts.filter(a=>a.cur==='HUF');
+const card=()=>S.cards[0];
+async function load(){S=await API.call('me')}
+/** Művelet végrehajtása, utána friss adat és újrarajzolás. Hibánál üzenet, null. */
+async function act(name,params,body,okMsg){try{const r=await API.call(name,params,body);await load();render();if(okMsg)toast(okMsg);return r}catch(e){toast(e.message);try{await load();render()}catch{}return null}}
+
+const ICON={
+ attekintes:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ tortenet:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+ utalas:'<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+ kartyak:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>',
+ kedvezmenyezettek:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3.2 2.6 3.6 6"/>',
+ beallitasok:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+const VIEWS=[['attekintes','Áttekintés'],['tortenet','Számlatörténet'],['utalas','Átutalás'],['kartyak','Kártyák'],['kedvezmenyezettek','Kedvezményezettek'],['beallitasok','Beállítások']];
+$('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}</a>`).join('');
+
+/* ---------- segédek ---------- */
+let tT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200)};
+const modal=html=>{$('#dlg').innerHTML=html;$('#modal').hidden=false;$('#dlg').querySelector('input,button')?.focus()};
+const close=()=>{$('#modal').hidden=true};
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.dataset.close!==undefined)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const copy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('Vágólapra másolva')}catch{toast('A másolás itt nem engedélyezett')}};
+const sms=()=>String(Math.floor(100000+Math.random()*900000));
+const ini=s=>s.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const sign=(t)=>`${t.amt>0?'+':'−'}${fmt(Math.abs(t.amt),t.cur)}`;
+const txRow=t=>`<div class="tx" data-tx="${t.id}"><div class="ic">${esc(ini(t.partner))}</div>
+ <div><div class="t">${esc(t.partner)}</div><div class="s">${fdate(t.date)} · ${esc(t.cat)}${t.pending?' · <b>ütemezett</b>':''}</div></div>
+ <div class="money ${t.amt>0?'pos':'neg'}" style="font-weight:800">${sign(t)}</div></div>`;
+const txSorted=()=>[...S.tx].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)||b.id-a.id);
+const showTx=id=>{const t=S.tx.find(x=>x.id===+id);if(!t)return;const a=accOf(t.no);
+ const txt=`Tölgy Bank – tranzakció igazolás (DEMO)\nDátum: ${t.date} ${t.time}\nSzámla: ${a.no}\nPartner: ${t.partner}\nÖsszeg: ${fmt(t.amt,t.cur)}\nKözlemény: ${t.note}\nAzonosító: TB${String(t.id).padStart(8,'0')}`;
+ modal(`<h2>${esc(t.partner)}</h2><p class="money ${t.amt>0?'pos':''}" style="font-size:30px;font-weight:800;margin:.3em 0">${sign(t)}</p>
+ <dl class="sum"><dt>Időpont</dt><dd>${fdate(t.date)} ${t.time}</dd><dt>Számla</dt><dd>${esc(a.name)}<br><span class="hint">${a.no}</span></dd>${t.to?`<dt>Kedvezményezett számla</dt><dd>${esc(t.to)}</dd>`:''}<dt>Kategória</dt><dd>${esc(t.cat)}</dd><dt>Közlemény</dt><dd>${esc(t.note)}</dd><dt>Állapot</dt><dd>${t.pending?'Ütemezett':'Teljesült'}</dd><dt>Azonosító</dt><dd>TB${String(t.id).padStart(8,'0')}</dd></dl>
+ <div class="act"><button class="btn" id="cpy">Igazolás másolása</button><button class="btn pri" data-close>Bezárás</button></div>`);
+ $('#cpy').onclick=()=>copy(txt)};
+document.addEventListener('click',e=>{const f=e.target.closest('[data-fill]');if(f){const i=$(f.dataset.fill);i.value=f.dataset.v;i.focus();return}const r=e.target.closest('[data-tx]');if(r)showTx(r.dataset.tx)});
+
+/* ---------- fánkdiagram ---------- */
+const DCOL=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)'];
+const donutHTML=(id,items,cur,label)=>{const tot=items.reduce((a,x)=>a+x.v,0);
+ return `<div class="donut" id="${id}" data-tot="${tot}" data-cur="${cur}" data-label="${esc(label)}"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(label)}: ${items.map(x=>esc(x.n)+' '+fmt(x.v,cur)).join(', ')}">
+  <g transform="rotate(-90 100 100)">${items.map((x,i)=>`<circle class="seg" data-i="${i}" cx="100" cy="100" r="78" stroke="${x.c}" stroke-dasharray="0 999" stroke-dashoffset="0"/>`).join('')}</g>
+  <text class="c1" x="100" y="102" text-anchor="middle"></text><text class="c2" x="100" y="124" text-anchor="middle"></text></svg>
+  <ul class="lg">${items.map((x,i)=>`<li data-i="${i}"><i style="background:${x.c}"></i><span>${esc(x.n)}</span><span class="pc">${(x.v/tot*100).toFixed(0)}%</span><b class="money">${fmt(x.v,cur)}</b></li>`).join('')}</ul></div>`};
+const donutInit=(id,items)=>{const el=document.getElementById(id);if(!el)return;const tot=+el.dataset.tot,cur=el.dataset.cur,C=2*Math.PI*78,GAP=3;
+ const t1=el.querySelector('.c1'),t2=el.querySelector('.c2'),segs=[...el.querySelectorAll('.seg')],rows=[...el.querySelectorAll('li')];
+ const center=i=>{if(i==null){t1.textContent=fmt(tot,cur);t2.textContent=el.dataset.label}else{t1.textContent=fmt(items[i].v,cur);t2.textContent=items[i].n+' · '+(items[i].v/tot*100).toFixed(1).replace('.',',')+'%'}};
+ const hi=i=>{el.classList.toggle('hov',i!=null);segs.forEach((s,j)=>s.classList.toggle('on',j===i));rows.forEach((r,j)=>r.classList.toggle('on',j===i));center(i)};
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{let acc=0;segs.forEach((s,i)=>{const len=items[i].v/tot*C;s.setAttribute('stroke-dasharray',`${Math.max(len-GAP,0.5)} ${C}`);s.setAttribute('stroke-dashoffset',String(-acc));acc+=len})}));
+ [...segs,...rows].forEach(n=>{n.addEventListener('pointerenter',()=>hi(+n.dataset.i));n.addEventListener('pointerleave',()=>hi(null))});
+ segs.forEach(s=>s.addEventListener('click',()=>hi(+s.dataset.i)));center(null)};
+const spendItems=()=>{const m=hufAccs()[0];return spendByGroup(S.tx.filter(t=>t.no===m.no),daysAgo(30)).map(x=>({n:x.n,v:x.v,c:DCOL[x.i]}))};
+const wealthItems=()=>S.accounts.map((a,i)=>({n:a.name,v:a.cur==='HUF'?a.bal:Math.round(a.bal*EURHUF),c:DCOL[i%3]})).filter(x=>x.v>0);
+const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+
+/* ---------- nézetek ---------- */
+const R={};let SP=[],WI=[];
+R.attekintes=()=>{
+ const huf=hufAccs().reduce((s,a)=>s+a.bal,0),eur=S.accounts.filter(a=>a.cur==='EUR').reduce((s,a)=>s+a.bal,0);
+ SP=spendItems();WI=wealthItems();
+ const frozen=S.accounts.filter(a=>a.frozen),k=card();
+ return `<div class="grid">
+ ${frozen.length?`<div class="card" style="border-color:var(--neg)"><b class="err">Zárolt számla:</b> ${frozen.map(a=>esc(a.name)).join(', ')} – utalás nem indítható. Keresd az ügyfélszolgálatot.</div>`:''}
+ ${k&&k.status==='IDEIGLENES'?`<div class="card"><b>A •••• ${k.last4} kártyád ideiglenesen tiltva van.</b> <a href="#kartyak" style="color:var(--brand2);font-weight:700">Kártyák</a></div>`:''}
+ <div class="hero"><div><small>Forint számlák összesen</small><div class="big money">${fmt(huf)}</div>${eur?`<small>+ ${fmt(eur,'EUR')} devizában</small>`:''}</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn acc" href="#utalas" style="display:inline-grid;place-items:center;text-decoration:none">Új átutalás</a><a class="btn" href="#tortenet" style="display:inline-grid;place-items:center;text-decoration:none;background:#ffffff1a;color:#fff;border-color:#ffffff44">Számlatörténet</a></div></div>
+ <div class="grid g3">${S.accounts.map(a=>`<div class="card acc"><span class="pill">${esc(a.type)}${a.frozen?' · zárolva':''}</span><h3>${esc(a.name)}</h3><span class="no">${a.no}</span>
+   <span class="bal money">${fmt(a.bal,a.cur)}</span><div class="row"><button class="btn" data-go="tortenet" data-acc="${a.no}">Tételek</button><button class="btn ghost" data-copy="${a.no}">Számlaszám másolása</button></div></div>`).join('')}</div>
+ <div class="grid g2e">
+  <div class="card"><div class="hd"><h2>Kiadások, utolsó 30 nap</h2></div>${SP.length?donutHTML('dSpend',SP,'HUF','összes kiadás'):'<div class="empty">Nincs kiadás az időszakban.</div>'}
+   <p class="hint">${esc(hufAccs()[0].name)} kártyás és utalásos kiadásai, átvezetések nélkül. Vidd az egeret egy szeletre.</p></div>
+  <div class="card"><div class="hd"><h2>Vagyon megoszlása</h2></div>${donutHTML('dWealth',WI,'HUF','teljes vagyon')}
+   <p class="hint">Az euró egyenleget demo árfolyamon (1 € = ${EURHUF} Ft) számoljuk át.</p></div></div>
+  <div class="card"><div class="hd"><h2>Legutóbbi tételek</h2><a href="#tortenet" style="color:var(--brand2);font-weight:700">Összes</a></div>${txSorted().slice(0,7).map(txRow).join('')}</div>
+ </div>`};
+R.attekintes.after=()=>{donutInit('dSpend',SP);donutInit('dWealth',WI);document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy(b.dataset.copy));
+ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{hist.acc=b.dataset.acc;location.hash=b.dataset.go})};
+
+const hist={acc:'',q:'',dir:'',from:'2026-11-01',to:TODAY};
+R.tortenet=()=>{if(!accOf(hist.acc))hist.acc=S.accounts[0].no;return `<div class="card"><div class="filters">
+ <div><label class="f" for="hAcc">Számla</label><select id="hAcc">${S.accounts.map(a=>`<option value="${a.no}" ${a.no===hist.acc?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
+ <div><label class="f" for="hQ">Keresés</label><input id="hQ" placeholder="Partner, közlemény…" value="${esc(hist.q)}"></div>
+ <div><label class="f" for="hDir">Irány</label><select id="hDir"><option value="">Mind</option><option value="in" ${hist.dir==='in'?'selected':''}>Jóváírás</option><option value="out" ${hist.dir==='out'?'selected':''}>Terhelés</option></select></div>
+ <div><label class="f" for="hFrom">Ettől</label><input type="date" id="hFrom" value="${hist.from}"></div>
+ <div><label class="f" for="hTo">Eddig</label><input type="date" id="hTo" value="${hist.to}"></div></div>
+ <div id="hOut"></div></div>`};
+R.tortenet.after=()=>{const draw=()=>{const a=accOf(hist.acc),q=hist.q.toLowerCase();
+  const rows=txSorted().filter(t=>t.no===hist.acc&&t.date>=hist.from&&t.date<=hist.to&&(!hist.dir||(hist.dir==='in'?t.amt>0:t.amt<0))&&(!q||(t.partner+' '+t.note+' '+t.cat).toLowerCase().includes(q)));
+  const inn=rows.filter(t=>t.amt>0).reduce((s,t)=>s+t.amt,0),out=rows.filter(t=>t.amt<0).reduce((s,t)=>s-t.amt,0);
+  $('#hOut').innerHTML=rows.length?`<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:10px;font-size:14px"><span>${rows.length} tétel</span><span>Jóváírás: <b class="money pos">${fmt(inn,a.cur)}</b></span><span>Terhelés: <b class="money">${fmt(out,a.cur)}</b></span></div>
+  <table class="stack"><thead><tr><th>Dátum</th><th>Partner</th><th>Közlemény</th><th>Kategória</th><th class="r">Összeg</th></tr></thead><tbody>
+  ${rows.map(t=>`<tr data-tx="${t.id}"><td class="money">${fdate(t.date)}</td><td><b>${esc(t.partner)}</b></td><td>${esc(t.note)}</td><td><span class="pill">${esc(t.cat)}${t.pending?' · ütemezett':''}</span></td><td class="r money ${t.amt>0?'pos':''}" style="font-weight:800">${sign(t)}</td></tr>`).join('')}
+  </tbody></table>`:'<div class="empty">Nincs a szűrésnek megfelelő tétel.</div>'};
+ const bind=(id,k)=>$(id).addEventListener('input',e=>{hist[k]=e.target.value;draw()});
+ bind('#hAcc','acc');bind('#hQ','q');bind('#hDir','dir');bind('#hFrom','from');bind('#hTo','to');draw()};
+
+let tf;const resetTf=()=>{tf={step:1,from:'',name:'',no:'',amt:'',note:'',when:'now',date:TODAY,save:false,code:'',err:'',res:null}};resetTf();
+R.utalas=()=>{if(!accOf(tf.from))tf.from=hufAccs()[0].no;const a=accOf(tf.from);
+ const steps=`<div class="steps">${['Adatok','Ellenőrzés','Jóváhagyás'].map((s,i)=>`<span class="${tf.step===i+1?'on':''}">${i+1}. ${s}</span>`).join('')}</div>`;
+ if(tf.step===1)return `<div class="card form">${steps}<form id="tfF" novalidate>
+  <label class="f" for="tFrom">Terhelendő számla</label><select id="tFrom">${hufAccs().map(x=>`<option value="${x.no}" ${x.no===tf.from?'selected':''}>${esc(x.name)} – ${fmt(x.bal)}${x.frozen?' (zárolva)':''}</option>`).join('')}</select>
+  <label class="f" for="tBen">Mentett kedvezményezett</label><select id="tBen"><option value="">– Új kedvezményezett –</option>${S.bens.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}<option value="own">Saját számlák közötti átvezetés</option></select>
+  <label class="f" for="tName">Kedvezményezett neve</label><input id="tName" value="${esc(tf.name)}" maxlength="70">
+  <label class="f" for="tNo">Számlaszám</label><input id="tNo" value="${esc(tf.no)}" inputmode="numeric" placeholder="12345678-12345678-12345678"><p class="hint" id="noH">16 vagy 24 számjegy, ellenőrző összeggel.</p>
+  <div class="two"><div><label class="f" for="tAmt">Összeg (Ft)</label><input id="tAmt" value="${tf.amt?nf0.format(+tf.amt):''}" inputmode="numeric"><p class="hint" id="amtH">Elérhető: ${fmt(a.bal)}</p></div>
+  <div><label class="f" for="tWhen">Teljesítés</label><select id="tWhen"><option value="now">Azonnali</option><option value="later" ${tf.when==='later'?'selected':''}>Megadott napon</option></select></div></div>
+  <div id="dWrap" ${tf.when==='later'?'':'hidden'}><label class="f" for="tDate">Terhelési nap</label><input type="date" id="tDate" min="${TODAY}" value="${tf.date}"></div>
+  <label class="f" for="tNote">Közlemény</label><input id="tNote" value="${esc(tf.note)}" maxlength="140">
+  <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input type="checkbox" id="tSave" style="width:20px;min-height:20px" ${tf.save?'checked':''}> Mentés kedvezményezettként</label>
+  <p class="hint err" id="tErr">${esc(tf.err)}</p><div style="display:flex;gap:10px;margin-top:10px"><button class="btn pri">Tovább</button><button type="button" class="btn ghost" id="tClr">Űrlap törlése</button></div></form></div>`;
+ if(tf.step===2)return `<div class="card form">${steps}<h2 style="margin-bottom:14px">Ellenőrizd az adatokat</h2>
+  <dl class="sum"><dt>Terhelendő</dt><dd>${esc(a.name)}<br><span class="hint">${a.no}</span></dd><dt>Kedvezményezett</dt><dd>${esc(tf.name)}</dd><dt>Számlaszám</dt><dd>${esc(tf.no)}</dd>
+  <dt>Összeg</dt><dd class="money" style="font-size:22px">${fmt(+tf.amt)}</dd><dt>Díj</dt><dd>0 Ft (demo)</dd><dt>Teljesítés</dt><dd>${tf.when==='now'?'Azonnali':fdate(tf.date)}</dd><dt>Közlemény</dt><dd>${esc(tf.note)||'–'}</dd></dl>
+  ${+tf.amt>=1000000?'<p class="hint">1 millió Ft feletti utalást a bank automatikusan ellenőrzésre jelöl (lásd admin panel).</p>':''}
+  <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn pri" id="t2ok">Jóváhagyás SMS-kóddal</button><button class="btn" id="t2back">Módosítás</button></div></div>`;
+ if(tf.step===3)return `<div class="card form">${steps}<h2>SMS-kód</h2><p class="hint">Elküldtük a kódot a ${esc(maskPhone(S.user.phone))} számra.</p>
+  <div class="demo-sms">Demo SMS: Tölgy Bank: ${fmt(+tf.amt)} utalás jóváhagyó kódja: <b>${tf.code}</b> <button type="button" class="btn ghost" style="min-height:32px;padding:0 8px" data-fill="#t3c" data-v="${tf.code}">Beírás</button></div>
+  <form id="t3F"><label class="f" for="t3c">Kód</label><input id="t3c" class="code" maxlength="6" inputmode="numeric" autocomplete="off"><p class="hint err" id="t3e"></p>
+  <div style="display:flex;gap:10px;margin-top:10px"><button class="btn pri" id="t3go">Utalás indítása</button><button type="button" class="btn" id="t3back">Vissza</button></div></form></div>`;
+ const t=tf.res.tx;
+ return `<div class="card form" style="text-align:center;display:grid;justify-items:center"><div class="ok">✓</div><h2>${t.pending?'Az utalást ütemeztük':'Az utalás teljesült'}</h2>
+  <p class="money" style="font-size:30px;font-weight:800;margin:.3em 0">${fmt(+tf.amt)}</p><p class="hint">${esc(tf.name)} · ${esc(tf.no)}</p>
+  ${tf.res.internal?'<p class="hint">A kedvezményezett is Tölgy Bank ügyfél – a jóváírás azonnal megjelent nála.</p>':''}${t.flagged?'<p class="hint err">Nagy összegű utalás: a bank ellenőrzésre jelölte.</p>':''}
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center"><button class="btn pri" id="t4new">Új utalás</button><a class="btn" href="#attekintes" style="display:inline-grid;place-items:center;text-decoration:none">Vissza az áttekintéshez</a></div></div>`};
+R.utalas.after=()=>{
+ if(tf.step===1){const no=$('#tNo');
+  no.oninput=()=>{no.value=fmtGiro(no.value);const d=no.value.replace(/\D/g,'');
+   $('#noH').textContent=d.length<16?'16 vagy 24 számjegy, ellenőrző összeggel.':giroOk(no.value)?'Érvényes számlaszám ✓':'Hibás számlaszám (ellenőrző összeg nem egyezik)';$('#noH').classList.toggle('err',d.length>=16&&!giroOk(no.value))};
+  $('#tAmt').oninput=e=>{const v=e.target.value.replace(/\D/g,'');e.target.value=v?nf0.format(+v):''};
+  $('#tWhen').onchange=e=>{$('#dWrap').hidden=e.target.value!=='later'};
+  $('#tFrom').onchange=e=>{tf.from=e.target.value;$('#amtH').textContent='Elérhető: '+fmt(accOf(tf.from).bal)};
+  $('#tBen').onchange=e=>{const v=e.target.value;if(v==='own'){const o=hufAccs().find(x=>x.no!==$('#tFrom').value);if(o){$('#tName').value=o.name;no.value=o.no}}
+   else{const b=S.bens.find(x=>x.id===+v);$('#tName').value=b?b.name:'';no.value=b?b.no:''}no.oninput()};
+  $('#tClr').onclick=()=>{resetTf();render()};
+  $('#tfF').onsubmit=e=>{e.preventDefault();const amt=+$('#tAmt').value.replace(/\D/g,''),from=$('#tFrom').value,src=accOf(from),errs=[];
+   if(src.frozen)errs.push('A számla zárolva van.');
+   if(!$('#tName').value.trim())errs.push('Add meg a kedvezményezett nevét.');
+   if(!giroOk(no.value))errs.push('A számlaszám érvénytelen.');
+   if(no.value===src.no)errs.push('A terhelendő és a jóváírandó számla nem lehet ugyanaz.');
+   if(!amt)errs.push('Add meg az összeget.');else if(amt>src.bal)errs.push('Nincs elég fedezet.');else if(amt>S.set.dayLimit)errs.push('Az összeg meghaladja a napi utalási limitet ('+fmt(S.set.dayLimit)+').');
+   if(errs.length){$('#tErr').textContent=errs.join(' ');return}
+   Object.assign(tf,{step:2,err:'',from,name:$('#tName').value.trim(),no:no.value,amt:String(amt),note:$('#tNote').value.trim(),when:$('#tWhen').value,date:$('#tDate').value,save:$('#tSave').checked});render()}}
+ if(tf.step===2){$('#t2back').onclick=()=>{tf.step=1;render()};$('#t2ok').onclick=()=>{tf.code=sms();tf.step=3;render()}}
+ if(tf.step===3){$('#t3back').onclick=()=>{tf.step=2;render()};$('#t3c').focus();
+  $('#t3F').onsubmit=async e=>{e.preventDefault();if($('#t3c').value!==tf.code){$('#t3e').textContent='Hibás kód.';return}
+   $('#t3go').disabled=true;
+   try{tf.res=await API.call('transfer',{},{from:tf.from,name:tf.name,no:tf.no,amt:+tf.amt,note:tf.note,when:tf.when,date:tf.date,save:tf.save});
+    await load();tf.step=4;render();toast('Utalás rögzítve')}
+   catch(err){tf.step=1;tf.err=err.message;await load().catch(()=>{});render()}}}
+ if(tf.step===4)$('#t4new').onclick=()=>{resetTf();render()}};
+
+R.kartyak=()=>{const c=card();if(!c)return '<div class="card empty">Nincs aktív kártyád.</div>';const off=c.status!=='AKTIV';
+ return `<div class="grid g2"><div class="grid" style="align-content:start">
+  <div class="bcard ${off?'off':''}"><div style="display:flex;justify-content:space-between;align-items:center"><b>Tölgy Bank</b><span class="pill" style="background:#ffffff26;color:#fff">${CARD_STATUS[c.status]}</span></div>
+   <div class="chip"></div><div class="num">•••• •••• •••• ${c.last4}</div><div class="ft"><span>${esc(S.user.name.toUpperCase())}</span><span>Lejárat ${c.exp}</span></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="pin">PIN-kód megtekintése</button><button class="btn danger" id="lost">Elvesztés / lopás bejelentése</button></div>
+  <div class="card"><h2 style="margin-bottom:6px">Limitek</h2>
+   <label class="f" for="lPos">Napi vásárlási limit: <span class="money" id="vPos">${fmt(c.pos)}</span></label><input type="range" id="lPos" min="0" max="1000000" step="10000" value="${c.pos}">
+   <label class="f" for="lAtm">Napi készpénzfelvételi limit: <span class="money" id="vAtm">${fmt(c.atm)}</span></label><input type="range" id="lAtm" min="0" max="500000" step="10000" value="${c.atm}">
+   <button class="btn pri" id="lSave" style="margin-top:16px">Limitek mentése</button></div></div>
+  <div class="card" style="align-self:start"><h2 style="margin-bottom:6px">Tölgy Debit kártya</h2><p class="hint" style="margin-top:0">${esc(accOf(c.no)?.name||'')} · ${c.no}</p>
+   ${[['blocked','Ideiglenes letiltás','A kártya azonnal használhatatlan, bármikor visszakapcsolható.',c.status==='IDEIGLENES'],['online','Internetes vásárlás','Webshopok, előfizetések.',c.online],['abroad','Külföldi használat','Vásárlás és készpénzfelvétel külföldön.',c.abroad],['nfc','Érintéses fizetés','Kártyával és telefonnal is.',c.nfc]]
+     .map(([k,l,s,v])=>`<div class="sw"><div><b>${l}</b><small>${s}</small></div><input type="checkbox" class="tg" data-k="${k}" ${v?'checked':''} aria-label="${l}"></div>`).join('')}
+  </div></div>`};
+R.kartyak.after=()=>{const c=card();if(!c)return;
+ document.querySelectorAll('.tg[data-k]').forEach(t=>t.onchange=()=>act('setCard',{id:c.id},{[t.dataset.k]:t.checked},t.dataset.k==='blocked'?(t.checked?'Kártya ideiglenesen letiltva':'Kártya újra aktív'):'Beállítás mentve'));
+ $('#lPos').oninput=e=>$('#vPos').textContent=fmt(+e.target.value);$('#lAtm').oninput=e=>$('#vAtm').textContent=fmt(+e.target.value);
+ $('#lSave').onclick=()=>act('setCard',{id:c.id},{pos:+$('#lPos').value,atm:+$('#lAtm').value},'Limitek mentve');
+ $('#pin').onclick=()=>{const code=sms();modal(`<h2>PIN-kód megtekintése</h2><div class="demo-sms">Demo SMS kód: <b>${code}</b> <button type="button" class="btn ghost" style="min-height:32px;padding:0 8px" data-fill="#pc" data-v="${code}">Beírás</button></div><label class="f" for="pc">SMS-kód</label><input id="pc" class="code" maxlength="6" inputmode="numeric"><p class="hint err" id="pe"></p><div class="act"><button class="btn" data-close>Mégse</button><button class="btn pri" id="pok">Megjelenítés</button></div>`);
+  $('#pok').onclick=()=>{if($('#pc').value!==code){$('#pe').textContent='Hibás kód.';return}
+   $('#dlg').innerHTML=`<h2>PIN-kód</h2><p class="code" style="font-size:40px;margin:18px 0">4 7 1 9</p><p class="hint" id="pcd">10 másodperc múlva eltűnik.</p><div class="act"><button class="btn pri" data-close>Bezárás</button></div>`;
+   let n=10;const iv=setInterval(()=>{n--;const el=$('#pcd');if(!el||$('#modal').hidden){clearInterval(iv);return}el.textContent=n+' másodperc múlva eltűnik.';if(n<=0){clearInterval(iv);close()}},1000)}};
+ $('#lost').onclick=()=>{modal(`<h2>Végleges letiltás</h2><p>A •••• ${c.last4} végű kártyát véglegesen letiltjuk, és új kártyát küldünk a ${esc(S.user.addr)} címre. Ez nem vonható vissza.</p><div class="act"><button class="btn" data-close>Mégse</button><button class="btn acc" id="lok">Letiltom</button></div>`);
+  $('#lok').onclick=async()=>{close();const r=await act('setCard',{id:c.id},{lost:true});if(r)toast(`Kártya letiltva, pótkártya: •••• ${r.card.last4}`)}}};
+
+R.kedvezmenyezettek=()=>`<div class="card"><div class="hd"><h2>${S.bens.length} mentett kedvezményezett</h2><button class="btn pri" id="bAdd">Új kedvezményezett</button></div>
+ ${S.bens.length?`<table class="stack"><thead><tr><th>Név</th><th>Számlaszám</th><th>Megjegyzés</th><th class="r">Művelet</th></tr></thead><tbody>
+ ${S.bens.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td class="money">${esc(b.no)}</td><td>${esc(b.note)||'–'}</td><td class="r"><button class="btn ghost" data-pay="${b.id}">Utalás</button><button class="btn ghost danger" data-del="${b.id}">Törlés</button></td></tr>`).join('')}
+ </tbody></table>`:'<div class="empty">Még nincs mentett kedvezményezett.</div>'}</div>`;
+R.kedvezmenyezettek.after=()=>{
+ document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{const x=S.bens.find(y=>y.id===+b.dataset.pay);resetTf();tf.name=x.name;tf.no=x.no;location.hash='utalas'});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const x=S.bens.find(y=>y.id===+b.dataset.del);
+  modal(`<h2>Törlöd?</h2><p>${esc(x.name)} – ${esc(x.no)}</p><div class="act"><button class="btn" data-close>Mégse</button><button class="btn acc" id="dok">Törlés</button></div>`);
+  $('#dok').onclick=()=>{close();act('delBen',{id:x.id},{},'Kedvezményezett törölve')}});
+ $('#bAdd').onclick=()=>{modal(`<h2>Új kedvezményezett</h2><form id="bf"><label class="f" for="bn">Név</label><input id="bn" maxlength="70"><label class="f" for="bno">Számlaszám</label><input id="bno" inputmode="numeric"><label class="f" for="bnt">Megjegyzés</label><input id="bnt" maxlength="40"><p class="hint err" id="be"></p>
+  <div class="act"><button type="button" class="btn" data-close>Mégse</button><button class="btn pri">Mentés</button></div></form>`);
+  $('#bno').oninput=e=>e.target.value=fmtGiro(e.target.value);
+  $('#bf').onsubmit=async e=>{e.preventDefault();try{await API.call('addBen',{},{name:$('#bn').value,no:$('#bno').value,note:$('#bnt').value});close();await load();render();toast('Kedvezményezett mentve')}catch(err){$('#be').textContent=err.message}}}};
+
+R.beallitasok=()=>`<div class="grid g2"><div class="grid" style="align-content:start">
+ <div class="card"><h2 style="margin-bottom:12px">Személyes adatok</h2><dl class="sum"><dt>Név</dt><dd>${esc(S.user.name)}</dd><dt>E-mail</dt><dd>${esc(S.user.email)}</dd><dt>Telefon</dt><dd>${esc(maskPhone(S.user.phone))}</dd><dt>Lakcím</dt><dd>${esc(S.user.addr)}</dd></dl>
+  <p class="hint">Adatmódosításhoz fáradj be egy fiókba.</p></div>
+ <div class="card"><h2 style="margin-bottom:8px">Belépési előzmények</h2><table class="stack"><thead><tr><th>Időpont</th><th>Eszköz</th><th>IP-cím</th><th>Eredmény</th></tr></thead><tbody>
+  ${S.logins.slice(0,8).map(l=>`<tr><td class="money">${esc(l[0])}</td><td>${esc(l[1])}</td><td class="money">${esc(l[2])}</td><td>${l[3]==='Sikeres'?'Sikeres':`<b class="err">${esc(l[3])}</b>`}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="card" style="align-self:start"><h2 style="margin-bottom:6px">Értesítések és limitek</h2>
+  ${[['push','Push értesítés a mobilappban','Minden kártyás és utalásos tételről.'],['email','E-mail értesítés','Havi kivonat és biztonsági üzenetek.'],['sms','SMS értesítés','Csak a megadott összeg feletti tételekről.']].map(([k,l,s])=>`<div class="sw"><div><b>${l}</b><small>${s}</small></div><input type="checkbox" class="tg" data-s="${k}" ${S.set[k]?'checked':''} aria-label="${l}"></div>`).join('')}
+  <label class="f" for="sMin">SMS értesítés ennyi Ft felett</label><input id="sMin" inputmode="numeric" value="${nf0.format(S.set.smsMin)}">
+  <label class="f" for="sDay">Napi utalási limit (Ft)</label><input id="sDay" inputmode="numeric" value="${nf0.format(S.set.dayLimit)}">
+  <button class="btn pri" id="sSave" style="margin-top:16px">Mentés</button></div></div>`;
+R.beallitasok.after=()=>{document.querySelectorAll('.tg[data-s]').forEach(t=>t.onchange=()=>act('setSettings',{},{[t.dataset.s]:t.checked},'Beállítás mentve'));
+ ['#sMin','#sDay'].forEach(id=>$(id).oninput=e=>{const v=e.target.value.replace(/\D/g,'');e.target.value=v?nf0.format(+v):''});
+ $('#sSave').onclick=()=>act('setSettings',{},{smsMin:+$('#sMin').value.replace(/\D/g,'')||0,dayLimit:+$('#sDay').value.replace(/\D/g,'')||0},'Mentve')};
+
+/* ---------- útválasztás, belépés, munkamenet ---------- */
+function cur(){const v=location.hash.slice(1);return R[v]?v:'attekintes'}
+function render(){if(!logged||!S)return;const v=cur();
+ $('#ttl').textContent=VIEWS.find(x=>x[0]===v)[1];document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+ $('#whoName').textContent=S.user.name;$('#view').innerHTML=R[v]();R[v].after?.();}
+window.addEventListener('hashchange',()=>{if(location.hash==='#utalas'&&tf.step===4)resetTf();render();scrollTo(0,0)});
+
+let left=600,iv;const tick=()=>{left--;$('#tm').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;if(left<=0)logout('A munkamenet lejárt, jelentkezz be újra.')};
+document.addEventListener('pointerdown',()=>{left=600});
+let loginCode='';
+$('#f1').onsubmit=async e=>{e.preventDefault();if(!API)return;$('#lErr').textContent='';
+ try{await API.call('login',{},{user:$('#uid').value.trim(),pass:$('#upw').value,device:'Böngésző (netbank)'})}catch(err){$('#lErr').textContent=err.message;return}
+ loginCode=sms();$('#smsShow').innerHTML=`Demo SMS: Tölgy Bank belépési kód: <b>${loginCode}</b> <button type="button" class="btn ghost" style="min-height:32px;padding:0 8px" data-fill="#sms" data-v="${loginCode}">Beírás</button>`;
+ $('#f1').hidden=true;$('#f2').hidden=false;$('#sms').value='';$('#sms').focus()};
+$('#back1').onclick=()=>{$('#f2').hidden=true;$('#f1').hidden=false};
+$('#f2').onsubmit=async e=>{e.preventDefault();if($('#sms').value!==loginCode){$('#smsErr').textContent='Hibás kód, próbáld újra.';return}
+ $('#smsErr').textContent='';await load();logged=true;$('#login').hidden=true;$('#app').hidden=false;left=600;clearInterval(iv);iv=setInterval(tick,1000);render();toast(`Üdv újra, ${S.user.name.split(' ').pop()}!`)};
+function logout(msg){logged=false;clearInterval(iv);$('#app').hidden=true;$('#login').hidden=false;$('#f2').hidden=true;$('#f1').hidden=false;close();toast(msg||'Sikeres kilépés')}
+$('#out').onclick=()=>logout();$('#out2').onclick=()=>logout();
+
+/* indulás */
+(async()=>{API=await BankCore.connect();$('#f1 button.pri').disabled=false})();
+}
+</script>
+</body>
+</html>
