@@ -25,7 +25,7 @@ public class Main {
     private GridBagConstraints gbc = new GridBagConstraints();
     private JPanel cards, loginPanel, mainPanel, loginField, sidebarPanel, mainContent, sidebarPanelKijelentPanel, sidebarPanelMainPanel, sidebarPanelNevPanel;
     private JTextField loginFelh, loginJelsz;
-    private JButton loginGomb, visszaGomb, kezdolapGomb, ugyfelekGomb, szamlakGomb, tranzakciokGomb;
+    private JButton loginGomb, visszaGomb, kezdolapGomb, ugyfelekGomb, tranzakciokGomb, adminOpciokGomb;
     private Felhasznalo aktivFelh;
     private JLabel nev;
 
@@ -70,8 +70,6 @@ public class Main {
                 } else System.out.println("asd");
             }
 
-            
-            
         });
         loginField.add(loginFelh);
         loginField.add(loginJelsz);
@@ -81,10 +79,10 @@ public class Main {
 
     private void initMainOldal(Felhasznalo felh) {
         mainPanel.removeAll();
-        frame.setTitle(String.format("Kezdőlap (%s)", aktivFelh.getNev()));
+        frame.setTitle("Kezdőlap");
         frame.setSize(800,500);
         frame.setLocation(frame.getX() - 150, frame.getY());
-        visszaGomb = new JButton("Kijelntkezés");
+        visszaGomb = new JButton("Kijelentkezés");
         visszaGomb.addActionListener(e ->  {
             cl.show(cards, "login");
             initLoginOldal();
@@ -99,9 +97,9 @@ public class Main {
         kezdolapGomb = new JButton("Kezdőlap");
         ugyfelekGomb = new JButton("Ügyfelek");
         tranzakciokGomb = new JButton("Tranzakciók");
+        adminOpciokGomb = new JButton("Admin opciók");
 
         sidebarPanelNevPanel = new JPanel(new GridLayout(1,1));
-        sidebarPanelKijelentPanel = new JPanel(new GridLayout());
         sidebarPanelMainPanel = new JPanel(new GridBagLayout());
 
         gbc.gridy = 0;
@@ -117,13 +115,17 @@ public class Main {
         sidebarPanelMainPanel.add(tranzakciokGomb, gbc);
         gbc.gridy += 1;
 
-        sidebarPanelKijelentPanel.add(visszaGomb);
+        if (aktivFelh.getSzerepkor().toLowerCase().equals("admin")) {
+            sidebarPanelMainPanel.add(adminOpciokGomb, gbc);
+            gbc.gridy += 1;
+        }
+
+        sidebarPanel.add(visszaGomb, BorderLayout.SOUTH);
 
         nev = new JLabel(String.format("%s", aktivFelh.getNev()),JLabel.CENTER);
         sidebarPanelNevPanel.add(nev);
 
         sidebarPanel.add(sidebarPanelNevPanel, BorderLayout.NORTH);
-        sidebarPanel.add(sidebarPanelKijelentPanel, BorderLayout.SOUTH);
         sidebarPanel.add(sidebarPanelMainPanel, BorderLayout.CENTER);
     
         mainContent = new JPanel(cl);
@@ -132,6 +134,7 @@ public class Main {
         mainContent.add(initKezdolap(), "kezdolap");
         mainContent.add(initUgyfelek(), "ugyfelek");
         mainContent.add(initTranzakciok(),"tranzakciok");
+        mainContent.add(initAdminOpciok(), "adminOpciok");
 
         kezdolapGomb.addActionListener(e -> {
             frame.setTitle(String.format("Kezdőlap"));
@@ -148,7 +151,10 @@ public class Main {
             cl.show(mainContent, "tranzakciok");
         });
 
-
+         adminOpciokGomb.addActionListener(e -> {
+            frame.setTitle(String.format("Admin opciók"));
+            cl.show(mainContent, "adminOpciok");
+        });
 
         mainPanel.add(sidebarPanel, BorderLayout.WEST);
         mainPanel.add(mainContent, BorderLayout.CENTER);
@@ -156,27 +162,37 @@ public class Main {
     }
 
     private JPanel initKezdolap() {
-        JPanel kezdolapContent = new JPanel(new GridLayout());
-        kezdolapContent.add(new JLabel("Kezdőlap"));
+        JPanel kezdolapContent = new JPanel(new BorderLayout());
+        kezdolapContent.setBackground(Color.black);
         return kezdolapContent;
     }
 
     private JPanel initUgyfelek() {
-        JPanel ugyfelekContent = new JPanel(new GridLayout(ossszesUgyfel().length,1));
-        for (Ugyfel u : ossszesUgyfel()) ugyfelekContent.add(new JLabel(String.format("%s | %s | %s | %s | %s | %s\n", u.getNev(),u.getEmail(),u.getTelszam(),u.getLakcim(),u.getSzamlaszam(),u.getSzamlaTipus())));
+        JPanel ugyfelekContent = new JPanel(new BorderLayout());
+        JPanel ugyfelekContentGombPanel = new JPanel(new FlowLayout());
+        for (int i = 0; i < 5; i++) ugyfelekContentGombPanel.add(new JButton(String.valueOf(i)));
+        ugyfelekContent.add(ugyfelekContentGombPanel, BorderLayout.NORTH);
+
+        ugyfelekContent.setBackground(Color.GRAY);
         return ugyfelekContent;
     }
 
     private JPanel initTranzakciok() {
-        JPanel tranzakciokContent = new JPanel(new GridLayout());
-        tranzakciokContent.add(new JLabel("Tranzakciók"));
+        JPanel tranzakciokContent = new JPanel(new BorderLayout());
+        tranzakciokContent.setBackground(Color.red);
         return tranzakciokContent;
+    }
+
+    private JPanel initAdminOpciok() {
+        JPanel adminOpciokContent = new JPanel(new BorderLayout());
+        adminOpciokContent.setBackground(Color.BLUE);
+        return adminOpciokContent;
     }
 
     private Felhasznalo[] osszesFelhasznalo() {
         Felhasznalo[] felhasznalok = {
-            new Felhasznalo("asd123", "asd", "Füty Imre"),
-            new Felhasznalo("asd124", "asd", "Füty Imre2")
+            new Felhasznalo("asd123", "asd", "Füty Imre", "ADMIN"),
+            new Felhasznalo("asd124", "asd", "Füty Imre2", "OPERATOR")
         };
 
         return felhasznalok;
